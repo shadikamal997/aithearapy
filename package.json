@@ -1,0 +1,30 @@
+{
+  "name": "therapy-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Professional therapy platform monorepo with AI agents and international compliance",
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "pnpm --filter api start:dev",
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "build:web": "pnpm --filter web build",
+    "build:api": "pnpm --filter api build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "clean": "pnpm -r clean && rm -rf node_modules"
+  },
+  "keywords": [
+    "therapy",
+    "healthcare",
+    "ai-agents",
+    "monorepo",
+    "nextjs",
+    "nestjs"
+  ],
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@8.15.0"
+}

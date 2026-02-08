@@ -1,0 +1,74 @@
+{
+  "US": {
+    "regulation": "HIPAA",
+    "aiAllowed": true,
+    "recordingAllowed": true,
+    "crisisFlow": "988",
+    "defaultTone": "empathetic",
+    "dataResidency": "us-east-1",
+    "maxDraftLength": 2000,
+    "requiresInsuranceFormat": true,
+    "minorConsentAge": 18,
+    "recordRetentionYears": 7
+  },
+  "EU": {
+    "regulation": "GDPR",
+    "aiAllowed": true,
+    "recordingAllowed": false,
+    "crisisFlow": "local",
+    "defaultTone": "neutral",
+    "dataResidency": "eu-west-1",
+    "maxDraftLength": 1500,
+    "requiresInsuranceFormat": false,
+    "minorConsentAge": 16,
+    "recordRetentionYears": 10
+  },
+  "JP": {
+    "regulation": "local",
+    "aiAllowed": true,
+    "recordingAllowed": false,
+    "crisisFlow": "therapist_only",
+    "defaultTone": "soft",
+    "dataResidency": "ap-northeast-1",
+    "maxDraftLength": 1500,
+    "requiresInsuranceFormat": false,
+    "minorConsentAge": 20,
+    "recordRetentionYears": 5
+  },
+  "CA": {
+    "regulation": "PIPEDA",
+    "aiAllowed": true,
+    "recordingAllowed": true,
+    "crisisFlow": "988",
+    "defaultTone": "empathetic",
+    "dataResidency": "ca-central-1",
+    "maxDraftLength": 2000,
+    "requiresInsuranceFormat": true,
+    "minorConsentAge": 18,
+    "recordRetentionYears": 10
+  },
+  "AU": {
+    "regulation": "Privacy Act",
+    "aiAllowed": true,
+    "recordingAllowed": true,
+    "crisisFlow": "lifeline",
+    "defaultTone": "empathetic",
+    "dataResidency": "ap-southeast-2",
+    "maxDraftLength": 2000,
+    "requiresInsuranceFormat": false,
+    "minorConsentAge": 18,
+    "recordRetentionYears": 7
+  },
+  "UK": {
+    "regulation": "UK-GDPR",
+    "aiAllowed": true,
+    "recordingAllowed": false,
+    "crisisFlow": "local",
+    "defaultTone": "neutral",
+    "dataResidency": "eu-west-2",
+    "maxDraftLength": 1500,
+    "requiresInsuranceFormat": false,
+    "minorConsentAge": 16,
+    "recordRetentionYears": 8
+  }
+}

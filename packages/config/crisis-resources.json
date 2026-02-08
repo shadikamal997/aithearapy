@@ -1,0 +1,91 @@
+{
+  "US": {
+    "primaryLine": {
+      "name": "988 Suicide & Crisis Lifeline",
+      "phone": "988",
+      "url": "https://988lifeline.org"
+    },
+    "additionalResources": [
+      {
+        "name": "Crisis Text Line",
+        "phone": "Text HOME to 741741",
+        "url": "https://www.crisistextline.org"
+      },
+      {
+        "name": "SAMHSA National Helpline",
+        "phone": "1-800-662-4357",
+        "url": "https://www.samhsa.gov/find-help/national-helpline"
+      }
+    ]
+  },
+  "EU": {
+    "primaryLine": {
+      "name": "Local Emergency Services",
+      "phone": "112",
+      "url": null
+    },
+    "additionalResources": [
+      {
+        "name": "Country-specific crisis lines",
+        "phone": "Contact your local service",
+        "url": null
+      }
+    ]
+  },
+  "JP": {
+    "primaryLine": {
+      "name": "TELL Lifeline",
+      "phone": "03-5774-0992",
+      "url": "https://telljp.com"
+    },
+    "additionalResources": [
+      {
+        "name": "Inochi no Denwa",
+        "phone": "0570-783-556",
+        "url": null
+      }
+    ]
+  },
+  "CA": {
+    "primaryLine": {
+      "name": "988 Suicide Crisis Helpline",
+      "phone": "988",
+      "url": "https://988.ca"
+    },
+    "additionalResources": [
+      {
+        "name": "Crisis Text Line",
+        "phone": "Text TALK to 686868",
+        "url": "https://www.crisistextline.org"
+      }
+    ]
+  },
+  "AU": {
+    "primaryLine": {
+      "name": "Lifeline Australia",
+      "phone": "13 11 14",
+      "url": "https://www.lifeline.org.au"
+    },
+    "additionalResources": [
+      {
+        "name": "Beyond Blue",
+        "phone": "1300 22 4636",
+        "url": "https://www.beyondblue.org.au"
+      }
+    ]
+  },
+  "UK": {
+    "primaryLine": {
+      "name": "Samaritans",
+      "phone": "116 123",
+      "url": "https://www.samaritans.org"
+    },
+    "additionalResources": [
+      {
+        "name": "Shout Crisis Text Line",
+        "phone": "Text SHOUT to 85258",
+        "url": "https://giveusashout.org"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@therapy-platform/config",
+  "version": "1.0.0",
+  "description": "Configuration files for regional compliance and features",
+  "main": "index.js",
+  "keywords": [
+    "config",
+    "regions",
+    "features"
+  ]
+}

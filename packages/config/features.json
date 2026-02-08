@@ -1,0 +1,50 @@
+{
+  "aiDrafts": {
+    "enabled": true,
+    "regions": ["US", "EU", "JP", "CA", "AU", "UK"],
+    "requiresConsent": true,
+    "consentType": "ai_assistance"
+  },
+  "sessionRecording": {
+    "enabled": true,
+    "regions": ["US", "CA", "AU"],
+    "requiresConsent": true,
+    "consentType": "session_recording"
+  },
+  "clientAIChat": {
+    "enabled": false,
+    "regions": ["US", "EU"],
+    "requiresConsent": true,
+    "consentType": "ai_assistance"
+  },
+  "groupTherapy": {
+    "enabled": false,
+    "regions": ["US"],
+    "requiresConsent": false,
+    "consentType": "treatment"
+  },
+  "parentalConsent": {
+    "enabled": true,
+    "regions": ["US", "EU", "JP", "CA", "AU", "UK"],
+    "requiresConsent": true,
+    "consentType": "parental"
+  },
+  "crisisHotlines": {
+    "enabled": true,
+    "regions": ["US", "EU", "JP", "CA", "AU", "UK"],
+    "requiresConsent": false,
+    "consentType": "treatment"
+  },
+  "dataExport": {
+    "enabled": true,
+    "regions": ["US", "EU", "JP", "CA", "AU", "UK"],
+    "requiresConsent": false,
+    "consentType": "data_processing"
+  },
+  "aiTherapistAssist": {
+    "enabled": true,
+    "regions": ["US", "EU", "JP", "CA", "AU", "UK"],
+    "requiresConsent": true,
+    "consentType": "ai_assistance"
+  }
+}

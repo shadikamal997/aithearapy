@@ -1,0 +1,20 @@
+{
+  "name": "@therapy-platform/shared",
+  "version": "1.0.0",
+  "description": "Shared types, enums, and DTOs for therapy platform",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "types",
+    "shared",
+    "typescript"
+  ],
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}

@@ -1,0 +1,878 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                       String             @id @default(uuid()) @db.Uuid
+  email                    String             @unique @db.VarChar(255)
+  passwordHash             String             @map("password_hash")
+  role                     UserRole
+  region                   String             @default("US") @db.VarChar(2)
+  country                  String             @db.VarChar(2)
+  language                 String             @db.VarChar(10)
+  timezone                 String             @db.VarChar(50)
+  createdAt                DateTime           @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt                DateTime           @updatedAt @map("updated_at") @db.Timestamp(6)
+  accountStatus            AccountStatus      @default(ACTIVE) @map("account_status")
+  banReason                String?            @map("ban_reason")
+  bannedAt                 DateTime?          @map("banned_at") @db.Timestamp(6)
+  acceptedNoRefundPolicy   Boolean            @default(false) @map("accepted_no_refund_policy")
+  noRefundPolicyAcceptedAt DateTime?          @map("no_refund_policy_accepted_at") @db.Timestamp(6)
+  // GDPR Compliance Fields
+  dataRetentionPeriod      Int?               @default(2555) @map("data_retention_period") // Days (7 years default)
+  consentVersion           String?            @map("consent_version") @db.VarChar(20)
+  rightToErasureRequested  Boolean            @default(false) @map("right_to_erasure_requested")
+  erasureRequestedAt       DateTime?          @map("erasure_requested_at") @db.Timestamp(6)
+  reportedAbuses           AbuseReport[]        @relation("ReportedUser")
+  submittedReports         AbuseReport[]        @relation("Reporter")
+  aiActivityLogs           AiActivityLog[]
+  adminActions             AdminActionLog[]     @relation("AdminActions")
+  client                   Client?
+  consentRecords           ConsentRecord[]
+  notifications            Notification[]
+  moderatedReviews         Review[]             @relation("ModeratedReviews")
+  reviewsAsPatient         Review[]             @relation("PatientReviews")
+  reviewsAsTherapist       Review[]             @relation("TherapistReviews")
+  roomParticipants         RoomParticipant[]
+  therapistProfile         TherapistProfile?
+  verifiedProfiles         TherapistProfile[]   @relation("VerifiedBy")
+  therapist                Therapist?
+  userSettings             UserSettings?
+  strikes                  UserStrike[]
+  patientRoomAccess        PatientRoomAccess[]
+
+  @@index([email])
+  @@index([role])
+  @@index([accountStatus])
+  @@map("users")
+}
+
+model Therapist {
+  id             String            @id @default(uuid()) @db.Uuid
+  userId         String            @unique @map("user_id") @db.Uuid
+  licenseNumber  String            @map("license_number") @db.VarChar(100)
+  licenseCountry String            @map("license_country") @db.VarChar(2)
+  specialization String[]
+  aiMode         AiMode            @default(assist) @map("ai_mode")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamp(6)
+  aiApprovals    AiApproval[]
+  clients        Client[]
+  payments       Payment[]
+  sessionNotes   SessionNote[]
+  noteVersions   NoteVersion[]
+  sessions       Session[]
+  profile        TherapistProfile?
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("therapists")
+}
+
+model TherapistProfile {
+  id                  String                      @id @default(uuid()) @db.Uuid
+  userId              String                      @unique @map("user_id") @db.Uuid
+  therapistId         String                      @unique @map("therapist_id") @db.Uuid
+  fullName            String                      @map("full_name") @db.VarChar(255)
+  country             String                      @db.VarChar(2)
+  licenseNumber       String                      @map("license_number") @db.VarChar(100)
+  licenseAuthority    String                      @map("license_authority") @db.VarChar(255)
+  licenseDocumentUrl  String                      @map("license_document_url")
+  identityDocumentUrl String                      @map("identity_document_url")
+  licenseExpiryDate   DateTime                    @map("license_expiry_date") @db.Timestamp(6)
+  verificationStatus  TherapistVerificationStatus @default(PENDING) @map("verification_status")
+  verifiedAt          DateTime?                   @map("verified_at") @db.Timestamp(6)
+  verifiedByAdminId   String?                     @map("verified_by_admin_id") @db.Uuid
+  rejectionReason     String?                     @map("rejection_reason")
+  suspensionReason    String?                     @map("suspension_reason")
+  createdAt           DateTime                    @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt           DateTime                    @updatedAt @map("updated_at") @db.Timestamp(6)
+  bio                 String?
+  coverPhotoUrl       String?                     @map("cover_photo_url")
+  groupSessionPrice   Decimal?                    @map("group_session_price") @db.Decimal(10, 2)
+  headline            String?                     @db.VarChar(500)
+  isVisible           Boolean                     @default(false) @map("is_visible")
+  privateSessionPrice Decimal?                    @map("private_session_price") @db.Decimal(10, 2)
+  profilePhotoUrl     String?                     @map("profile_photo_url")
+  sessionDurationMin  Int?                        @default(60) @map("session_duration_min")
+  timezone            String?                     @db.VarChar(50)
+  yearsOfExperience   Int?                        @map("years_of_experience")
+  availabilitySlots   AvailabilitySlot[]
+  recordings          Recording[]
+  rooms               Room[]
+  therapistLanguages  TherapistLanguage[]
+  therapist           Therapist                   @relation(fields: [therapistId], references: [id], onDelete: Cascade)
+  user                User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifiedByAdmin     User?                       @relation("VerifiedBy", fields: [verifiedByAdminId], references: [id])
+  therapistTopics     TherapistTopic[]
+
+  @@index([verificationStatus])
+  @@index([licenseExpiryDate])
+  @@index([verifiedByAdminId])
+  @@index([isVisible])
+  @@map("therapist_profiles")
+}
+
+model Client {
+  id             String          @id @default(uuid()) @db.Uuid
+  userId         String          @unique @map("user_id") @db.Uuid
+  therapistId    String          @map("therapist_id") @db.Uuid
+  aiAllowed      Boolean         @default(true) @map("ai_allowed")
+  notes          String?
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamp(6)
+  aiBlocked      Boolean         @default(false) @map("ai_blocked")
+  aiBlockedAt    DateTime?       @map("ai_blocked_at") @db.Timestamp(6)
+  therapist      Therapist       @relation(fields: [therapistId], references: [id])
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  journals       Journal[]
+  moodLogs       MoodLog[]
+  payments       Payment[]
+  safetyFlags    SafetyFlag[]
+  sessionIntents SessionIntent[]
+  sessions       Session[]
+
+  @@index([therapistId])
+  @@index([aiBlocked])
+  @@map("clients")
+}
+
+model Session {
+  id                 String            @id @default(uuid()) @db.Uuid
+  therapistId        String            @map("therapist_id") @db.Uuid
+  clientId           String            @map("client_id") @db.Uuid
+  sessionType        SessionType       @map("session_type")
+  scheduledAt        DateTime          @map("scheduled_at") @db.Timestamp(6)
+  durationMinutes    Int               @map("duration_minutes")
+  status             SessionStatus
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamp(6)
+  languageCode       String            @map("language_code") @db.VarChar(10)
+  availabilitySlotId String?           @map("availability_slot_id") @db.Uuid
+  bookingStatus      BookingStatus     @default(PENDING_PAYMENT) @map("booking_status")
+  recordingConsent   Boolean           @default(false) @map("recording_consent")
+  aiDrafts           AiDraft[]
+  recordings         Recording[]
+  payments           Payment[]
+  review             Review?
+  sessionIntents     SessionIntent[]
+  sessionNotes       SessionNote[]
+  availabilitySlot   AvailabilitySlot? @relation(fields: [availabilitySlotId], references: [id])
+  client             Client            @relation(fields: [clientId], references: [id])
+  language           Language          @relation(fields: [languageCode], references: [code])
+  therapist          Therapist         @relation(fields: [therapistId], references: [id])
+
+  @@index([therapistId])
+  @@index([clientId])
+  @@index([languageCode])
+  @@index([status])
+  @@index([bookingStatus])
+  @@index([scheduledAt])
+  @@map("sessions")
+}
+
+model AvailabilitySlot {
+  id              String           @id @default(uuid()) @db.Uuid
+  therapistId     String           @map("therapist_id") @db.Uuid
+  startTime       DateTime         @map("start_time") @db.Timestamp(6)
+  endTime         DateTime         @map("end_time") @db.Timestamp(6)
+  isRecurring     Boolean          @default(false) @map("is_recurring")
+  maxParticipants Int?             @map("max_participants")
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamp(6)
+  therapist       TherapistProfile @relation(fields: [therapistId], references: [id], onDelete: Cascade)
+  sessions        Session[]
+
+  @@index([therapistId])
+  @@index([startTime])
+  @@index([endTime])
+  @@map("availability_slots")
+}
+
+model SessionNote {
+  id           String        @id @default(uuid()) @db.Uuid
+  sessionId    String        @map("session_id") @db.Uuid
+  therapistId  String        @map("therapist_id") @db.Uuid
+  content      String        @db.Text
+  status       NoteStatus    @default(DRAFT)
+  version      Int           @default(1)
+  generatedBy  String?       @map("generated_by") @db.VarChar(50) // 'AI' or 'THERAPIST'
+  approvedAt   DateTime?     @map("approved_at") @db.Timestamp(6)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamp(6)
+  therapist    Therapist     @relation(fields: [therapistId], references: [id])
+  session      Session       @relation(fields: [sessionId], references: [id])
+  versions     NoteVersion[]
+
+  @@index([sessionId])
+  @@index([therapistId])
+  @@index([status])
+  @@map("session_notes")
+}
+
+model NoteVersion {
+  id        String      @id @default(uuid()) @db.Uuid
+  noteId    String      @map("note_id") @db.Uuid
+  content   String      @db.Text
+  editedBy  String      @map("edited_by") @db.Uuid
+  version   Int
+  editType  String      @map("edit_type") @db.VarChar(50) // 'AI_GENERATED', 'THERAPIST_EDIT', 'APPROVAL'
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamp(6)
+  note      SessionNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  editor    Therapist   @relation(fields: [editedBy], references: [id])
+
+  @@index([noteId])
+  @@index([editedBy])
+  @@map("note_versions")
+}
+
+model AiDraft {
+  id        String      @id @default(uuid()) @db.Uuid
+  sessionId String      @map("session_id") @db.Uuid
+  agentType AgentType   @map("agent_type")
+  draftType DraftType   @map("draft_type")
+  content   String
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamp(6)
+  approval  AiApproval?
+  session   Session     @relation(fields: [sessionId], references: [id])
+
+  @@index([sessionId])
+  @@index([agentType])
+  @@map("ai_drafts")
+}
+
+model AiApproval {
+  id            String         @id @default(uuid()) @db.Uuid
+  aiDraftId     String         @unique @map("ai_draft_id") @db.Uuid
+  therapistId   String         @map("therapist_id") @db.Uuid
+  status        ApprovalStatus
+  editedContent String?        @map("edited_content")
+  approvedAt    DateTime       @default(now()) @map("approved_at") @db.Timestamp(6)
+  aiDraft       AiDraft        @relation(fields: [aiDraftId], references: [id])
+  therapist     Therapist      @relation(fields: [therapistId], references: [id])
+
+  @@index([therapistId])
+  @@index([status])
+  @@map("ai_approvals")
+}
+
+model MoodLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  clientId     String   @map("client_id") @db.Uuid
+  moodScore    Int      @map("mood_score") @db.SmallInt
+  energyScore  Int      @map("energy_score") @db.SmallInt
+  anxietyScore Int      @map("anxiety_score") @db.SmallInt
+  note         String?
+  loggedAt     DateTime @map("logged_at") @db.Timestamp(6)
+  client       Client   @relation(fields: [clientId], references: [id])
+
+  @@index([clientId])
+  @@index([loggedAt])
+  @@map("mood_logs")
+}
+
+model Journal {
+  id        String   @id @default(uuid()) @db.Uuid
+  clientId  String   @map("client_id") @db.Uuid
+  content   String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  client    Client   @relation(fields: [clientId], references: [id])
+
+  @@index([clientId])
+  @@map("journals")
+}
+
+model AiActivityLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  action    String   @db.VarChar(100)
+  agent     String   @default("human") @db.VarChar(100)
+  metadata  Json?
+  region    String   @db.VarChar(2)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([agent])
+  @@index([action])
+  @@index([region])
+  @@index([createdAt])
+  @@map("ai_activity_logs")
+}
+
+// ============================================
+// STEP 18: ADMIN ACTION LOG (Centralized Admin Auditing)
+// ============================================
+
+model AdminActionLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  adminId    String   @map("admin_id") @db.Uuid
+  actionType String   @map("action_type") @db.VarChar(100)
+  targetType String   @map("target_type") @db.VarChar(50) // 'therapist', 'user', 'abuse_report', 'review', 'room', 'topic', 'language'
+  targetId   String   @map("target_id") @db.Uuid
+  reason     String?  @db.Text
+  metadata   Json?
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  admin      User     @relation("AdminActions", fields: [adminId], references: [id])
+
+  @@index([adminId])
+  @@index([actionType])
+  @@index([targetType])
+  @@index([targetId])
+  @@index([createdAt])
+  @@map("admin_action_logs")
+}
+
+model SafetyFlag {
+  id        String     @id @default(uuid()) @db.Uuid
+  clientId  String     @map("client_id") @db.Uuid
+  source    FlagSource
+  level     FlagLevel
+  note      String
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamp(6)
+  client    Client     @relation(fields: [clientId], references: [id])
+
+  @@index([clientId])
+  @@index([level])
+  @@index([createdAt])
+  @@map("safety_flags")
+}
+
+model AbuseReport {
+  id             String      @id @default(uuid()) @db.Uuid
+  reportedUserId String      @map("reported_user_id") @db.Uuid
+  reporterUserId String?     @map("reporter_user_id") @db.Uuid
+  reason         AbuseReason
+  description    String?
+  status         AbuseStatus @default(PENDING)
+  contextType    String?     @map("context_type") @db.VarChar(50)
+  contextId      String?     @map("context_id") @db.Uuid
+  evidenceUrls   String[]    @map("evidence_urls")
+  reviewedAt     DateTime?   @map("reviewed_at") @db.Timestamp(6)
+  reviewedBy     String?     @map("reviewed_by") @db.Uuid
+  reviewNotes    String?     @map("review_notes")
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt      DateTime    @updatedAt @map("updated_at") @db.Timestamp(6)
+  reportedUser   User        @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+  reporter       User?       @relation("Reporter", fields: [reporterUserId], references: [id])
+
+  @@index([reportedUserId])
+  @@index([reporterUserId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("abuse_reports")
+}
+
+model UserStrike {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  reason        String
+  abuseReportId String?  @map("abuse_report_id") @db.Uuid
+  issuedBy      String   @map("issued_by") @db.Uuid
+  strikeNumber  Int      @map("strike_number")
+  actionTaken   String   @map("action_taken") @db.VarChar(50)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("user_strikes")
+}
+
+model TopicCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  topics    Topic[]
+
+  @@index([isActive])
+  @@map("topic_categories")
+}
+
+model Topic {
+  id                  String               @id @default(uuid()) @db.Uuid
+  name                String               @db.VarChar(100)
+  categoryId          String               @map("category_id") @db.Uuid
+  isActive            Boolean              @default(true) @map("is_active")
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamp(6)
+  roomTopics          RoomTopic[]
+  sessionIntentTopics SessionIntentTopic[]
+  therapistTopics     TherapistTopic[]
+  category            TopicCategory        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([name, categoryId])
+  @@index([categoryId])
+  @@index([isActive])
+  @@map("topics")
+}
+
+model TherapistTopic {
+  therapistId String           @map("therapist_id") @db.Uuid
+  topicId     String           @map("topic_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamp(6)
+  therapist   TherapistProfile @relation(fields: [therapistId], references: [id], onDelete: Cascade)
+  topic       Topic            @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([therapistId, topicId])
+  @@index([therapistId])
+  @@index([topicId])
+  @@map("therapist_topics")
+}
+
+model Room {
+  id               String            @id @default(uuid()) @db.Uuid
+  name             String            @db.VarChar(255)
+  description      String?
+  isActive         Boolean           @default(true) @map("is_active")
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamp(6)
+  languageCode     String            @map("language_code") @db.VarChar(10)
+  maxParticipants  Int?
+  recordingEnabled Boolean
+  therapistId      String?           @map("therapist_id") @db.Uuid
+  type             RoomType
+  recordings       Recording[]
+  participants     RoomParticipant[]
+  roomTopics       RoomTopic[]
+  language         Language          @relation(fields: [languageCode], references: [code])
+  therapist        TherapistProfile? @relation(fields: [therapistId], references: [id])
+
+  @@index([isActive])
+  @@index([languageCode])
+  @@index([therapistId])
+  @@map("rooms")
+}
+
+model RoomTopic {
+  roomId    String   @map("room_id") @db.Uuid
+  topicId   String   @map("topic_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  topic     Topic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, topicId])
+  @@index([roomId])
+  @@index([topicId])
+  @@map("room_topics")
+}
+
+model RoomParticipant {
+  id       String    @id @default(uuid()) @db.Uuid
+  roomId   String    @map("room_id") @db.Uuid
+  userId   String    @map("user_id") @db.Uuid
+  joinedAt DateTime  @default(now()) @map("joined_at") @db.Timestamp(6)
+  leftAt   DateTime? @map("left_at") @db.Timestamp(6)
+  room     Room      @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+  @@index([userId])
+  @@map("room_participants")
+}
+
+model Recording {
+  id          String           @id @default(uuid()) @db.Uuid
+  roomId      String           @map("room_id") @db.Uuid
+  sessionId   String           @map("session_id") @db.Uuid
+  therapistId String           @map("therapist_id") @db.Uuid
+  storageUrl  String           @map("storage_url")
+  durationSec Int              @map("duration_sec")
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamp(6)
+  deletedAt   DateTime?        @map("deleted_at") @db.Timestamp(6)
+  room        Room             @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  session     Session          @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  therapist   TherapistProfile @relation(fields: [therapistId], references: [id])
+
+  @@index([roomId])
+  @@index([sessionId])
+  @@index([therapistId])
+  @@index([createdAt])
+  @@index([deletedAt])
+  @@map("recordings")
+}
+
+// ============================================
+// 💳 PAYMENT & COMMISSION (10% PLATFORM FEE)
+// ============================================
+
+model Payment {
+  id                String        @id @default(uuid()) @db.Uuid
+  sessionId         String        @map("session_id") @db.Uuid
+  patientId         String        @map("patient_id") @db.Uuid
+  therapistId       String        @map("therapist_id") @db.Uuid
+
+  // Amounts (stored at payment creation - immutable)
+  amountTotal       Decimal       @map("amount_total") @db.Decimal(10, 2)
+  platformFee       Decimal       @map("platform_fee") @db.Decimal(10, 2)
+  therapistAmount   Decimal       @map("therapist_amount") @db.Decimal(10, 2)
+
+  status            PaymentStatus @default(PENDING)
+
+  // Payment provider reference
+  providerPaymentId String?       @map("provider_payment_id") @db.VarChar(255)
+  providerName      String?       @map("provider_name") @db.VarChar(50)
+
+  // Idempotency
+  idempotencyKey    String?       @unique @map("idempotency_key") @db.VarChar(255)
+
+  // Timestamps
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamp(6)
+  completedAt       DateTime?     @map("completed_at") @db.Timestamp(6)
+  failedAt          DateTime?     @map("failed_at") @db.Timestamp(6)
+  refundedAt        DateTime?     @map("refunded_at") @db.Timestamp(6)
+
+  // Metadata
+  failureReason     String?       @map("failure_reason") @db.Text
+  refundReason      String?       @map("refund_reason") @db.Text
+
+  // Relations
+  session           Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  patient           Client        @relation(fields: [patientId], references: [id])
+  therapist         Therapist     @relation(fields: [therapistId], references: [id])
+
+  @@index([sessionId])
+  @@index([patientId])
+  @@index([therapistId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("payments")
+}
+
+model SessionIntent {
+  id           String               @id @default(uuid()) @db.Uuid
+  sessionId    String               @map("session_id") @db.Uuid
+  patientId    String               @map("patient_id") @db.Uuid
+  note         String?
+  createdAt    DateTime             @default(now()) @map("created_at") @db.Timestamp(6)
+  intentTopics SessionIntentTopic[]
+  patient      Client               @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  session      Session              @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([patientId])
+  @@map("session_intents")
+}
+
+model SessionIntentTopic {
+  intentId  String        @map("intent_id") @db.Uuid
+  topicId   String        @map("topic_id") @db.Uuid
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamp(6)
+  intent    SessionIntent @relation(fields: [intentId], references: [id], onDelete: Cascade)
+  topic     Topic         @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@id([intentId, topicId])
+  @@index([intentId])
+  @@index([topicId])
+  @@map("session_intent_topics")
+}
+
+model Language {
+  code               String              @id @db.VarChar(10)
+  name               String              @db.VarChar(100)
+  nativeName         String              @map("native_name") @db.VarChar(100)
+  direction          String              @default("LTR") @db.VarChar(3)
+  isActive           Boolean             @default(true) @map("is_active")
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamp(6)
+  rooms              Room[]
+  sessions           Session[]
+  therapistLanguages TherapistLanguage[]
+
+  @@index([isActive])
+  @@map("languages")
+}
+
+model TherapistLanguage {
+  therapistId  String           @map("therapist_id") @db.Uuid
+  languageCode String           @map("language_code") @db.VarChar(10)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamp(6)
+  language     Language         @relation(fields: [languageCode], references: [code], onDelete: Cascade)
+  therapist    TherapistProfile @relation(fields: [therapistId], references: [id], onDelete: Cascade)
+
+  @@id([therapistId, languageCode])
+  @@index([therapistId])
+  @@index([languageCode])
+  @@map("therapist_languages")
+}
+
+model ConsentRecord {
+  id          String      @id @default(uuid()) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  consentType ConsentType @map("consent_type")
+  version     String      @db.VarChar(20)
+  acceptedAt  DateTime    @default(now()) @map("accepted_at") @db.Timestamp(6)
+  user        User        @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([consentType])
+  @@map("consent_records")
+}
+
+model AuditLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  eventType      String   @map("event_type") @db.VarChar(50)
+  severity       String   @default("info") @db.VarChar(20)
+  action         String   @db.VarChar(100)
+  resource       String   @db.VarChar(100)
+  ipAddress      String?  @map("ip_address") @db.VarChar(45)
+  userAgent      String?  @map("user_agent") @db.Text
+  details        String?  @db.Text // Encrypted JSON
+  lawfulBasis    String?  @map("lawful_basis") @db.VarChar(50)
+  dataCategories String[] @map("data_categories") // JSON array
+  retentionPeriod Int?    @map("retention_period") // Days
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+
+  @@index([userId, createdAt])
+  @@index([eventType, createdAt])
+  @@index([severity, createdAt])
+  @@map("audit_logs")
+}
+
+model RegionSetting {
+  country          String  @id @db.VarChar(2)
+  regulation       String  @db.VarChar(50)
+  aiAllowed        Boolean @default(true) @map("ai_allowed")
+  recordingAllowed Boolean @default(true) @map("recording_allowed")
+  crisisFlow       String  @map("crisis_flow") @db.VarChar(50)
+
+  @@map("region_settings")
+}
+
+model UserSettings {
+  userId            String  @id @map("user_id") @db.Uuid
+  aiEnabled         Boolean @default(true) @map("ai_enabled")
+  preferredTone     String? @map("preferred_tone") @db.VarChar(50)
+  preferredLanguage String? @map("preferred_language") @db.VarChar(10)
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
+
+model Review {
+  id          String       @id @default(uuid()) @db.Uuid
+  therapistId String       @map("therapist_id") @db.Uuid
+  patientId   String       @map("patient_id") @db.Uuid
+  sessionId   String       @unique @map("session_id") @db.Uuid
+  rating      Int
+  comment     String?
+  status      ReviewStatus @default(PENDING)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamp(6)
+  moderatedAt DateTime?    @map("moderated_at") @db.Timestamp(6)
+  moderatedBy String?      @map("moderated_by") @db.Uuid
+  moderator   User?        @relation("ModeratedReviews", fields: [moderatedBy], references: [id])
+  patient     User         @relation("PatientReviews", fields: [patientId], references: [id], onDelete: Cascade)
+  session     Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  therapist   User         @relation("TherapistReviews", fields: [therapistId], references: [id], onDelete: Cascade)
+
+  @@index([therapistId])
+  @@index([patientId])
+  @@index([sessionId])
+  @@index([status])
+  @@index([rating])
+  @@map("reviews")
+}
+
+model BetaInvite {
+  id        String    @id @default(uuid()) @db.Uuid
+  email     String    @unique @db.VarChar(255)
+  role      UserRole
+  token     String    @unique @db.VarChar(64)
+  invitedBy String    @map("invited_by") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamp(6)
+  used      Boolean   @default(false)
+  usedAt    DateTime? @map("used_at") @db.Timestamp(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
+
+  @@index([token])
+  @@index([used])
+  @@map("beta_invites")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String    @db.VarChar(50)
+  message   String
+  metadata  Json?
+  read      Boolean   @default(false)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamp(6)
+  readAt    DateTime? @map("read_at") @db.Timestamp(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([type])
+  @@index([read])
+  @@map("notifications")
+}
+
+enum UserRole {
+  admin
+  therapist
+  client
+  support
+  supervisor
+  patient
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+enum TherapistVerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum AiMode {
+  off
+  assist
+  suggest
+}
+
+enum SessionType {
+  private
+  group
+}
+
+enum RoomType {
+  PRIVATE_THERAPY
+  GROUP_THERAPY
+  PATIENT_ONLY
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum SessionStatus {
+  scheduled
+  in_progress
+  completed
+  cancelled
+  no_show
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum NoteStatus {
+  DRAFT
+  APPROVED
+}
+
+enum AgentType {
+  session_intelligence
+  client_support
+  note_taker
+  analyzer
+  recommendation_engine
+  safety_monitor
+  admin_assistant
+}
+
+enum DraftType {
+  summary
+  action_items
+  treatment_plan
+  session_notes
+  progress_report
+}
+
+enum ApprovalStatus {
+  pending
+  approved
+  rejected
+  edited
+}
+
+enum FlagSource {
+  ai
+  therapist
+  system
+}
+
+enum FlagLevel {
+  low
+  medium
+  high
+  critical
+}
+
+enum ConsentType {
+  ai_use
+  recording
+  data_processing
+  treatment
+  parental
+}
+
+enum AbuseReason {
+  HATE_SPEECH
+  HARASSMENT
+  THREATS
+  SEXUAL_CONTENT
+  VIOLENCE
+  SPAM
+  IMPERSONATION
+  OTHER
+}
+
+enum AbuseStatus {
+  PENDING
+  UNDER_REVIEW
+  DISMISSED
+  CONFIRMED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// ============================================
+// 🔐 PATIENT-ONLY ROOM ACCESS (SUBSCRIPTION + DAY PASS)
+// ============================================
+
+enum AccessType {
+  SUBSCRIPTION
+  DAY_PASS
+}
+
+model PatientRoomAccess {
+  id         String     @id @default(uuid()) @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  accessType AccessType @map("access_type")
+
+  // Time range
+  startsAt   DateTime   @map("starts_at") @db.Timestamp(6)
+  endsAt     DateTime   @map("ends_at") @db.Timestamp(6)
+  isActive   Boolean    @default(true) @map("is_active")
+
+  // Payment reference (optional - for linking to payments table)
+  paymentId  String?    @map("payment_id") @db.VarChar(255)
+
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamp(6)
+
+  // Relations
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([accessType])
+  @@index([isActive])
+  @@index([endsAt])
+  @@map("patient_room_access")
+}
